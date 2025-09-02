@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 
 public class AddSchedActivity extends AppCompatActivity {
+    private static final String TAG = "AddSched";
     private TimePicker timePicker;
     private ChipGroup dayChipGroup;
     private Button saveButton;
@@ -31,45 +32,52 @@ public class AddSchedActivity extends AppCompatActivity {
         setContentView(R.layout.add_schedule_page);
 
         timePicker = findViewById(R.id.timePicker);
-        Log.d("Click", "found");
         dayChipGroup = findViewById(R.id.dayChipGroup);
-        Log.d("Click", "found");
         saveButton = findViewById(R.id.saveButton);
-        Log.d("Click", "found");
 
-        FirebaseDatabase db = FirebaseDatabase.getInstance("https://autopetfeeder-cc6d7-default-rtdb.asia-southeast1.firebasedatabase.app/");
-        DRsched = db.getReference("DRsched");
+        // Use SAME exact DB URL everywhere (no trailing slash)
+        FirebaseDatabase db = FirebaseDatabase.getInstance(
+                "https://autopetfeeder-cc6d7-default-rtdb.asia-southeast1.firebasedatabase.app"
+        );
+        DRsched = db.getReference("petFeeder").child("DRsched");
 
         saveButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v){
-                Log.d("Click", "found");
                 int hour = timePicker.getHour();
                 int minute = timePicker.getMinute();
-
-                HashMap<String, Object> sched = new HashMap<>();
 
                 List<String> days = new ArrayList<>();
                 for (int id : dayChipGroup.getCheckedChipIds()) {
                     Chip chip = dayChipGroup.findViewById(id);
-                    String day = chip.getText().toString();
-                    days.add(day);
+                    if (chip != null) days.add(chip.getText().toString());
                 }
 
+                if (days.isEmpty()) {
+                    Toast.makeText(AddSchedActivity.this, "Please select at least one day", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                HashMap<String, Object> sched = new HashMap<>();
                 sched.put("hour", hour);
                 sched.put("minute", minute);
                 sched.put("days", days);
-                //check
-                Log.d("AddSchedActivity", "Attempting to save: " + sched.toString());
 
-                DRsched.push().setValue(sched)
+                // create a new ref so we can log its key
+                DatabaseReference newRef = DRsched.push();
+                newRef.setValue(sched)
                         .addOnSuccessListener(aVoid -> {
+                            Log.d(TAG, "Saved schedule. key=" + newRef.getKey() + " value=" + sched.toString());
                             Toast.makeText(AddSchedActivity.this, "Schedule saved successfully!", Toast.LENGTH_SHORT).show();
+                            // return to FeedingActivity
                             Intent intent = new Intent(AddSchedActivity.this, FeedingActivity.class);
+                            // optional: clear activity stack so FeedingActivity refreshes
+                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                             startActivity(intent);
                             finish();
                         })
                         .addOnFailureListener(e -> {
+                            Log.e(TAG, "Failed to save schedule", e);
                             Toast.makeText(AddSchedActivity.this, "Failed to save schedule: " + e.getMessage(), Toast.LENGTH_LONG).show();
                         });
             }

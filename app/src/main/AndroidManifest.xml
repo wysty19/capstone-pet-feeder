@@ -55,5 +55,12 @@
             android:name=".RealTimeActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".HistoryActivity"
+            android:exported="false"
+            tools:ignore="DuplicateActivity" />
+
+
+
     </application>
 </manifest>
